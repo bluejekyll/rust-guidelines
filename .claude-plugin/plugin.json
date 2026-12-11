@@ -1,0 +1,17 @@
+{
+  "name": "rust-guidelines",
+  "description": "Idiomatic Rust guidance: reuse std and well-known crates instead of reinventing them, patterns and anti-patterns, read-before-you-do resource gates, and the check/clippy/test/fmt workflow.",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "author": {
+    "name": "Benjamin Fry"
+  },
+  "keywords": [
+    "rust",
+    "cargo",
+    "clippy",
+    "idioms",
+    "best-practices",
+    "guidelines"
+  ]
+}
