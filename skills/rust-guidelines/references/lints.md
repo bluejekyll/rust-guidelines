@@ -5,8 +5,8 @@ groups (`clippy::all` is on by default; `pedantic`, `nursery`,
 `restriction` and `cargo` are opt-in) and rustc has its own allow-by-default
 lints. Everything beyond `clippy::all` is project policy. This file is the
 policy this skill expects, because the lints below mechanically enforce
-half of its rules: `core` before `std`, `Self`, `as _` trait imports, no
-`unwrap` outside tests, no `allow`, documented `unsafe`, no `mod.rs`.
+half of its rules: `Self`, `as _` trait imports, no
+`unwrap` outside tests, no stray `allow`, documented `unsafe`, no `mod.rs`.
 
 Names and groups were checked against clippy 0.1.99 (Rust 1.99) and the
 block below was compiled with it. A lint
@@ -31,7 +31,7 @@ that does not exist on the project's toolchain produces an
 unsafe_code = "warn"                 # "forbid" in crates that need none
 unsafe_op_in_unsafe_fn = "warn"      # already warn in edition 2024
 missing_docs = "warn"
-missing_debug_implementations = "warn"
+missing_debug_implementations = "warn"  # except secret-holding types; see note below
 unreachable_pub = "warn"             # pub items not reachable from the crate root
 unused_qualifications = "warn"
 trivial_casts = "warn"
@@ -54,11 +54,6 @@ pedantic = { level = "warn", priority = -1 }
 cargo = { level = "warn", priority = -1 }
 multiple_crate_versions = "allow"    # rarely fixable from one crate; cargo deny handles it
 # cargo_common_metadata skips crates with `publish = false`; set that on internal crates
-
-# core and alloc before std
-std_instead_of_core = "warn"
-std_instead_of_alloc = "warn"
-alloc_instead_of_core = "warn"
 
 # conventions
 use_self = "warn"                    # nursery: Self inside impl blocks
@@ -95,9 +90,16 @@ multiple_unsafe_ops_per_block = "warn"
 unnecessary_safety_doc = "warn"
 
 # lint hygiene
-allow_attributes = "warn"            # use #[expect(..)]
+allow_attributes = "warn"            # prefer #[expect(..)] at a site; project-wide opt-outs go in [lints]
 allow_attributes_without_reason = "warn"
 ```
+
+`pedantic` is on, and some of its lints are style calls a project may
+legitimately decline across the board (`module_name_repetitions`,
+`too_many_lines`, `similar_names`, `must_use_candidate`,
+`missing_errors_doc`). Opting one out is normal; do it in one place, with a
+rationale, in the `[lints]` table (not a scattered source `#[allow]`), and
+confirm the decision with the user before adding it.
 
 Every member crate:
 
@@ -131,7 +133,34 @@ print_stderr = "allow"
 exit = "allow"
 ```
 
-Keep overrides in `Cargo.toml`, one place, never as source attributes.
+A crate that targets `no_std` (WASM, embedded, or a library advertising it)
+adds the `core`/`alloc` lints that the baseline deliberately leaves out,
+because reaching for `std` there is a real portability bug, not a style call:
+
+```toml
+[lints]
+workspace = true
+
+[lints.clippy]
+std_instead_of_core = "warn"
+std_instead_of_alloc = "warn"
+alloc_instead_of_core = "warn"
+```
+
+In an ordinary `std` crate these stay off: `std` is the clearer path and
+the lints only add noise.
+
+A project that opts out of a pedantic style lint records it once, with a
+reason, after checking with the user:
+
+```toml
+[lints.clippy]
+module_name_repetitions = "allow"   # types live in a same-named module by convention
+too_many_lines = "allow"            # layout/setup fns are inherently long
+```
+
+Keep overrides in `Cargo.toml`, one place, never as scattered source
+attributes.
 
 ## Notes on the stricter entries
 
@@ -145,6 +174,14 @@ Keep overrides in `Cargo.toml`, one place, never as source attributes.
   positives, no false negatives. Fix or `expect` with a reason.
 - `missing_docs` makes every `pub` item need a doc comment. That is the
   point: an item that is not worth documenting is not worth exporting.
+- `missing_debug_implementations` has one standing carve-out: a type that
+  holds a secret (a token, key or password) must *not* derive `Debug`,
+  because the derive would print the secret in logs and panics. Wrap it in
+  `secrecy::Secret<T>` (which has a redacting `Debug` and zeroizes on drop)
+  or hand-write a `Debug` that prints `"<redacted>"`, and
+  `#[expect(missing_debug_implementations, reason = "holds a secret")]` the
+  rare type that can do neither. The same reasoning bars `Display` and
+  `Serialize` on secret types.
 - `unused_crate_dependencies` is deliberately absent: it misfires on
   dev-dependencies used only by some targets. `string_to_string` is absent
   because clippy removed it in favour of `implicit_clone` (in `pedantic`).

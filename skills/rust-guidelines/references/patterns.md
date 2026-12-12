@@ -419,12 +419,18 @@ the primary item it defines (`frame.rs` for `Frame`). A module that holds
 several unrelated items wants splitting, or promoting to a crate (Google
 Rust Style Guide).
 
-### `core` and `alloc` first
+### `core` and `alloc` in `no_std` crates
 
-Import from `core` and `alloc` when the item exists there and from `std`
-only for OS facilities. Nothing changes for `std` users, and a crate written
-this way becomes `no_std` with a `#![cfg_attr(not(feature = "std"), no_std)]`
-line instead of a rewrite.
+Default to `std`. In an application, a service, or a library that will always
+run with an OS behind it — almost every crate — `std` is the clearest path
+and the one readers expect.
+
+Prefer `core` and `alloc` paths only in a crate that explicitly targets
+`no_std`: WASM, embedded, or a library that advertises `no_std` support.
+There, import from `core`/`alloc` when the item exists there and keep `std`
+for OS facilities, so the crate stays `no_std` with a
+`#![cfg_attr(not(feature = "std"), no_std)]` line instead of a rewrite. The
+table below maps the items for those crates.
 
 | Prefer | Instead of |
 |---|---|
@@ -462,8 +468,9 @@ name `alloc::` paths.
 - Traits imported only for their methods come in as `use std::io::Write as _;`.
   The name stays out of scope, no collision with a local `Write`, and the
   import reads as "I need the methods". Lint: `clippy::unused_trait_names`.
-- `core::` and `alloc::` paths; `foo.rs` plus `foo/` rather than `mod.rs`;
-  `Arc::clone(&x)` rather than `x.clone()` on reference-counted pointers.
+- `foo.rs` plus `foo/` rather than `mod.rs`; `Arc::clone(&x)` rather than
+  `x.clone()` on reference-counted pointers. (`core`/`alloc` paths only in
+  `no_std` crates; default to `std`.)
 - Constructors: `new`, `with_foo` or `new_with_foo` for a variant that takes
   an extra input, `try_new` when fallible, `from_foo` for a value built out
   of another value (and then `From` is usually right too).

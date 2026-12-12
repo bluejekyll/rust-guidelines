@@ -126,14 +126,18 @@ both.
 **Instead:** `-D warnings` on the CI command line (`RUSTFLAGS` or
 `cargo clippy -- -D warnings`), and per-lint levels in `[lints]`.
 
-## `#[allow(..)]` to silence lints
+## Scattered `#[allow(..)]` to silence lints
 
-**Why:** the lint was pointing at a real smell; the allow outlives the reason
-and spreads by copy-paste.
+**Why:** a bare source `#[allow]` outlives the reason it was added and spreads
+by copy-paste; readers cannot tell whether it still applies.
 
-**Instead:** fix the code. For real false positives:
-`#[expect(clippy::too_many_arguments, reason = "mirrors the C signature")]`,
-which fails when the lint stops firing.
+**Instead:** fix the code. When a lint is a genuine false positive or a
+deliberate project-wide style choice (a pedantic lint the project declines,
+such as `module_name_repetitions` or `too_many_lines`), ask the user first,
+then record it in one place with a reason — a project-wide entry in the
+`[lints]` table, or `#[expect(clippy::too_many_arguments, reason = "mirrors
+the C signature")]` at the single site, which fails once the lint stops
+firing.
 
 ## Wildcard imports [Item 23]
 
@@ -294,19 +298,23 @@ C string; the Rust type for that already exists.
 and can reuse the buffer. Offer a `&str` convenience only as a separately
 named method (`new_str`) that documents the allocation.
 
-## `std::` paths for `core` and `alloc` items
+## `std::` paths in a `no_std` crate
 
 **Looks like:** `use std::fmt;`, `use std::error::Error;`, `std::ffi::CStr`,
-`std::collections::BTreeMap` in a crate that never touches the OS.
+`std::collections::BTreeMap` in a crate that declares `#![no_std]` or
+advertises `no_std` support.
 
-**Why:** the item lives in `core` or `alloc`; naming it through `std` ties
-the crate to `std` for nothing and makes a later `no_std` port a diff of
-every import. See the table in `patterns.md`.
+**Why:** the item lives in `core` or `alloc`; in a `no_std` crate, naming it
+through `std` either fails to compile or quietly pulls `std` back in, breaking
+the WASM/embedded targets the crate exists to support. See the table in
+`patterns.md`.
 
-**Instead:** `core::fmt`, `core::error::Error`, `core::ffi::CStr`,
-`alloc::collections::BTreeMap`, with `extern crate alloc;` where needed.
-`std` only for `fs`, `net`, `thread`, `env`, `process`, `io`, `HashMap`,
-`Mutex`, `SystemTime`.
+**Instead (in `no_std` crates only):** `core::fmt`, `core::error::Error`,
+`core::ffi::CStr`, `alloc::collections::BTreeMap`, with `extern crate alloc;`
+where needed; `std` only for `fs`, `net`, `thread`, `env`, `process`, `io`,
+`HashMap`, `Mutex`, `SystemTime`. In an ordinary `std` crate — the common
+case — plain `std` paths are correct and clearer; do not rewrite them to
+`core`/`alloc`.
 
 ## A module where a crate would do, and `pub(crate)` everywhere
 

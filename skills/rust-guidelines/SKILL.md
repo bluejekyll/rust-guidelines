@@ -60,7 +60,7 @@ to skip it.
 - No `[lints]` table? Add the baseline from `references/lints.md` to the root
   `Cargo.toml` before writing code, tell the user, and fix what clippy then
   reports in the code you touch. Those lints enforce half of this skill
-  (`core` over `std`, `Self`, `as _`, no `unwrap`, no `allow`, documented
+  (`Self`, `as _`, no `unwrap`, no stray `allow`, documented
   `unsafe`); working without them means relearning it in review.
 - Check `rust-analyzer --version`. When the LSP tool is available, use it for
   hover, go-to-definition, references and diagnostics instead of guessing
@@ -129,11 +129,15 @@ to skip it.
   uses (`tokio = { workspace = true, features = ["rt", "macros"] }`). A
   single crate does the same in `[dependencies]`. Default features pull in
   code nobody asked for, and binary size and build time pay for it.
-- Import from `core` and `alloc` when the item lives there (`core::fmt`,
-  `core::error::Error`, `core::ffi::CStr`, `alloc::vec::Vec`,
-  `alloc::string::String`). Reach for `std` only for OS facilities: `fs`,
-  `net`, `thread`, `env`, `process`, `io`, `SystemTime`. It costs nothing in
-  a `std` crate and keeps the code usable from `no_std` users.
+- Default to `std`. It is the clearest choice in an application, a service or
+  any library that will only run with an OS behind it, and that is almost
+  every crate. Reach for `core` and `alloc` paths only in a crate that
+  explicitly targets `no_std` — WASM, embedded, or a library that advertises
+  `no_std` support. There, import from `core`/`alloc` where the item lives
+  (`core::fmt`, `core::error::Error`, `core::ffi::CStr`, `alloc::vec::Vec`,
+  `alloc::string::String`) and keep `std` for the OS facilities with no
+  `core`/`alloc` home (`fs`, `net`, `thread`, `env`, `process`, `io`,
+  `SystemTime`).
 - Do not hide allocation or fallibility behind a prettier signature. At a
   boundary, take the well-formed type the callee needs (`&CStr`, `&Path`,
   `Port`) and let the caller convert. A `&str` parameter that runs
@@ -141,9 +145,13 @@ to skip it.
 - `unwrap()`, `expect()`, `panic!`, `todo!` and `unimplemented!` stay out of
   non-test code unless the invariant is locally provable; then write
   `expect("<why this cannot fail>")`.
-- Never add `#[allow(..)]` to make a lint go away. Fix the cause. If it is a
-  true false positive, use `#[expect(lint, reason = "..")]` so the attribute
-  errors when it becomes stale.
+- Do not reach for `#[allow(..)]` to make a lint go away; fix the cause. When
+  a lint is a genuine false positive or a deliberate project-wide style choice
+  (the pedantic lints a project opts out of, such as `module_name_repetitions`
+  or `too_many_lines`), ask the user before suppressing it, then record it in
+  one place: a project-wide allow with a rationale comment in `[lints]`, or
+  `#[expect(lint, reason = "..")]` at the single site so the attribute errors
+  once it becomes stale.
 - `unsafe` is not a tool for fighting the borrow checker or for speed without
   a benchmark. Pass the gate in `references/unsafe-ffi.md` first.
 - Document `pub` items the way the crate already does, following
@@ -255,7 +263,7 @@ Details and snippets in `references/patterns.md`.
 - **Thin `main`**: binaries put logic in `lib.rs` and keep `main.rs` to
   argument parsing and `fn main() -> anyhow::Result<()>`.
 - **Workspaces of small crates**: one crate per cohesive capability, private
-  by default, `core`/`alloc` imports so they stay `no_std`-friendly.
+  by default; `core`/`alloc` imports only in the crates that target `no_std`.
 
 ## 5. Anti-patterns to refuse
 
@@ -278,7 +286,8 @@ Details and the replacement for each in `references/anti-patterns.md`.
 - `bool` and `Option<bool>` parameters, out-parameters, `Option<Option<T>>`.
 - `impl Deref` to fake inheritance.
 - `#![deny(warnings)]` in source (breaks on every toolchain update) and
-  `#[allow(..)]` to silence lints.
+  unexplained `#[allow(..)]` scattered across source instead of a rationale'd
+  entry in `[lints]` or an `#[expect(.., reason = "..")]` at the site.
 - `use foo::*` outside tests and preludes.
 - `static mut`, `transmute`, `unsafe` without a `// SAFETY:` comment.
 - `lazy_static!` / `once_cell` when the MSRV has `std::sync::LazyLock`.
@@ -303,7 +312,8 @@ Details and the replacement for each in `references/anti-patterns.md`.
   when only its methods are used.
 - `&str` parameters that silently allocate a `CString`, `PathBuf` or `String`
   inside; the caller should see the allocation and the error.
-- `std::` paths for items that live in `core` or `alloc`.
+- `core`/`alloc` paths in a crate that is not `no_std`; plain `std` is clearer
+  there.
 - A new module where a new workspace crate would do; `pub(crate)` on helpers
   that only the parent and its children use.
 - Proc macros, or `macro_rules!` for anything a trait or generic can express.

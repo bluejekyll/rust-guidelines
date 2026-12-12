@@ -138,7 +138,7 @@ project's `rust-version` before using them.
 | Measure elapsed time | `Instant::now()`, `elapsed()` |
 | Durations | `Duration::from_millis`, `as_secs_f64`, `Duration::ZERO` |
 | Wall-clock timestamps | `SystemTime`, `UNIX_EPOCH` |
-| Calendar dates, timezones, formatting | `jiff` or `time` crate (`chrono` is legacy) |
+| Calendar dates, timezones, formatting | `time` crate (`jiff` is a newer alternative; `chrono` is legacy) |
 
 ### Traits you forgot std has
 
@@ -162,17 +162,19 @@ choosing between alternatives, it is more complete and more current.
 | Library error types | `thiserror` | Enum with `#[error]`, `#[from]`, `#[source]` |
 | Application errors | `anyhow` or `color-eyre` | `.context("..")`, `bail!`, `ensure!` |
 | Logging / tracing | `tracing` (+ `tracing-subscriber`) | `log` only for tiny sync crates |
+| Metrics (counters, gauges, histograms) | `metrics` | Facade like `tracing`; pick an exporter separately |
 | Serialization | `serde` + `serde_json` / `toml` / `postcard` | Derive, do not hand-parse |
 | CLI arguments | `clap` (derive) | `bpaf`, `lexopt`, `pico-args` for faster builds |
 | Iterator extras | `itertools` | Only what std lacks: `group_by`, `join`, `multi_cartesian_product` |
 | Async runtime | `tokio` | `smol` for small footprints; do not mix runtimes |
 | HTTP client | `reqwest` (async) / `ureq` (sync) | |
 | HTTP server | `axum` | `actix-web` for raw throughput |
+| Service / middleware layer | `tower` (+ `tower-http`) | Timeouts, concurrency limits, tracing, CORS for axum/tonic |
 | gRPC | `tonic` + `prost` | |
 | Regex | `regex` | Compile once in a `LazyLock` |
 | Random | `rand`; `fastrand` for non-crypto | |
 | UUID | `uuid` | |
-| Dates | `jiff` or `time` | |
+| Dates | `time` | `jiff` for a newer API; avoid `chrono` in new code |
 | Temporary files | `tempfile` | |
 | Insertion-ordered map | `indexmap` | |
 | Small/stack vectors | `smallvec`, `arrayvec`, `tinyvec` | Measure first |
@@ -184,7 +186,7 @@ choosing between alternatives, it is more complete and more current.
 | Hashing (fast, non-crypto) | `ahash`, `rustc-hash` | Only when the hasher shows in a profile |
 | Hashing (crypto) | `sha2`, `blake3` | |
 | Password hashing | `argon2` | |
-| TLS | `rustls` | |
+| TLS | `rustls` | Pure Rust; use the `aws-lc-rs` backend (feature `fips`) when FIPS 140 is required |
 | Concurrency primitives | `parking_lot`, `crossbeam-channel`, `flume`, `dashmap`, `arc-swap` | |
 | Data parallelism | `rayon` | |
 | Databases | `sqlx`, `diesel`, `rusqlite`, `tokio-postgres` | |
@@ -193,6 +195,6 @@ choosing between alternatives, it is more complete and more current.
 | Terminal UI | `ratatui` + `crossterm`, `indicatif`, `inquire` | |
 | Unix / Windows APIs | `rustix` or `nix`; `windows` | Prefer over raw `libc` |
 | Safe casts between plain-old-data | `bytemuck`, `zerocopy` | Instead of `transmute` |
-| Zeroing secrets | `zeroize`, `subtle` | |
+| Holding / zeroing secrets | `secrecy` (`Secret<T>`), `zeroize`, `subtle` | `Secret<T>` redacts `Debug`/`Display` and zeroizes on drop; never derive `Debug`/`Serialize` on a secret |
 | Testing | `cargo-nextest`, `insta`, `proptest`, `rstest`, `criterion`/`divan`, `cargo-fuzz` | |
 | Cross-language | `bindgen`, `cbindgen`, `cxx`, `pyo3`, `napi`, `uniffi` | |
