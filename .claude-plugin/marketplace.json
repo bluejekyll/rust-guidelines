@@ -1,11 +1,11 @@
 {
-  "name": "effective-rust",
+  "name": "rust-guidelines",
   "owner": {
-    "name": "Altair-Bueno"
+    "name": "Benjamin Fry"
   },
   "plugins": [
     {
-      "name": "effective-rust",
+      "name": "rust-guidelines",
       "source": "./",
       "description": "Idiomatic Rust guidance for agents: patterns, anti-patterns, resource gates and workflow.",
       "version": "0.1.0",
