@@ -3,7 +3,7 @@
 The gate: before writing `unsafe`, raw pointers, `#[repr]`, `extern`
 blocks, `transmute`, `MaybeUninit`, or `static mut`, read this file, the
 relevant Rustonomicon chapter, and run the result under Miri. Sources:
-Rust Guidelines Items 16, 34, 35; Rustonomicon; Unsafe Code Guidelines; Rust
+Rust Guidelines; Rustonomicon; Unsafe Code Guidelines; Rust
 Design Patterns "Contain unsafety in small modules" and FFI idioms.
 
 ## When `unsafe` is legitimate
@@ -72,7 +72,7 @@ nightly is missing, ask the user before installing anything; toolchain
 changes are theirs to make. Write tests that exercise
 the boundaries (empty, max len, overlapping ranges, zero-sized types).
 
-## Boundary types: do not hide the conversion [Item 34]
+## Boundary types: do not hide the conversion
 
 The safe wrapper's job is to make the C contract explicit, not to make it
 look like idiomatic Rust at the cost of hidden work. If the C function takes
@@ -100,7 +100,7 @@ named method that documents the allocation, next to the `&CStr` one, never
 instead of it. Use `core::ffi::{CStr, c_char, c_int}` and
 `alloc::ffi::CString`; they do not need `std`.
 
-## FFI [Items 34, 35]
+## FFI
 
 - Generate bindings with `bindgen` (C to Rust) and `cbindgen` (Rust to C);
   hand-written `extern` declarations drift from the headers.

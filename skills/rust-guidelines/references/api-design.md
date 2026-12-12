@@ -2,7 +2,7 @@
 
 Read this before adding or changing any `pub` item. It condenses the Rust
 API Guidelines checklist (https://rust-lang.github.io/api-guidelines/checklist.html)
-and Rust Guidelines Items 21–27. Codes like C-CASE link to that checklist.
+and the Rust Guidelines. Codes like C-CASE link to that checklist.
 
 ## Naming (RFC 430, RFC 344, RFC 199)
 
@@ -95,7 +95,7 @@ owned→owned, `into_` consuming. Getters are the field name without `get_`
 - `#[doc(hidden)]` for items that must be `pub` for macros but are not API
   (C-HIDDEN).
 
-## Documentation [Item 27, C-CRATE-DOC, C-EXAMPLE, C-FAILURE, C-LINK]
+## Documentation [C-CRATE-DOC, C-EXAMPLE, C-FAILURE, C-LINK]
 
 - Crate-level docs (`//!` in `lib.rs`) explain purpose and show one complete
   example.
@@ -109,7 +109,7 @@ owned→owned, `into_` consuming. Getters are the field name without `get_`
 - `Cargo.toml` carries `description`, `license`, `repository`, `keywords`,
   `categories`, `rust-version` (C-METADATA).
 
-## SemVer [Item 21, RFC 1105, Cargo SemVer reference]
+## SemVer [RFC 1105, Cargo SemVer reference]
 
 Breaking (major, or minor while `0.x`):
 
@@ -129,7 +129,7 @@ bounds, adding variants to `#[non_exhaustive]` enums, adding fields to
 structs with private fields. Run `cargo semver-checks` before a release and
 read the Cargo reference for the long tail of cases.
 
-## Features [Item 26, Cargo features reference]
+## Features [Cargo features reference]
 
 - First ask whether a companion crate (`foo-tokio`, `foo-serde`) or a
   refactor serves better than a feature. Crates are testable, documentable
@@ -142,9 +142,9 @@ read the Cargo reference for the long tail of cases.
 - Test the matrix: `--no-default-features`, default, `--all-features`
   (`cargo hack --feature-powerset` when the set is small).
 - Re-export dependency types that appear in your API and bump your major
-  version when that dependency bumps its major (Item 24).
+  version when that dependency bumps its major.
 
-## Visibility [Item 22]
+## Visibility
 
 `pub(crate)` unless an external user needs it. Module paths that users write
 should be short: re-export the handful of main types at the crate root

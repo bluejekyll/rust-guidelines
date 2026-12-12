@@ -1,6 +1,6 @@
 # Error handling
 
-Sources: Rust Guidelines Item 4 and 18, API Guidelines C-GOOD-ERR, nrc's Error
+Sources: Rust Guidelines, API Guidelines C-GOOD-ERR, nrc's Error
 Docs, BurntSushi's "Error Handling in Rust", `std::error` docs.
 
 ## Decide by crate kind
@@ -69,7 +69,7 @@ fn main() -> anyhow::Result<()> {
 - Enable the `backtrace` feature (or `RUST_BACKTRACE=1`) for unexplained
   failures.
 
-## Panics versus Results [Item 18]
+## Panics versus Results
 
 | Situation | Do |
 |---|---|

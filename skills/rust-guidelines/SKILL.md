@@ -73,16 +73,12 @@ to skip it.
 - Make invalid states unrepresentable: newtypes for validated values, enums
   instead of `bool`/`Option` flags, typestate for protocols and lifecycles.
 - Rust is a systems language. Every call has a cost (an allocation, a
-  syscall, a lock, a copy, a hash) and the signature decides who pays it.
-  Let the caller decide. Input you only read: borrow (`&str`, `&[T]`,
-  `&Path`). Input you keep, extend or transform: take it by value, so the
-  caller's existing allocation and its spare capacity do the work; make it
-  `impl Into<T>` when callers may hold either form, so an existing `T` moves
-  in free and others opt into the conversion at the call site. Output
-  the caller will reuse: fill `&mut Vec<u8>`, `&mut String` or `impl Write`.
-  Sequences: return `impl Iterator` and let the caller collect, count or
-  stop early. A cost hidden inside a convenient signature is one the caller
-  can never avoid. See "Who pays" in `references/patterns.md`.
+  syscall, a lock, a copy, a hash) and the signature decides who pays it, so
+  let the caller decide: borrow what you only read, take by value (or
+  `impl Into<T>`) what you keep, fill a `&mut` buffer the caller owns, return
+  `impl Iterator` for sequences. A cost hidden inside a convenient signature
+  is one the caller can never avoid. The "Who pays" table in
+  `references/patterns.md` is the full rule.
 - Pick the error strategy for the crate kind: a `thiserror` enum for libraries,
   `anyhow`/`eyre` with context for binaries. See `references/errors.md`.
 - Choose generics by default and `dyn Trait` when you need heterogeneous
@@ -200,128 +196,49 @@ prevents the most common mistake for that task. Full URLs live in
 
 | Before you... | Read first |
 |---|---|
-| Write a conversion between your own types | Conversions section of `references/patterns.md`; Rust Guidelines Item 5 |
-| Design or change a `pub` API in a library | `references/api-design.md`; Rust API Guidelines checklist; RFC 1105 (API evolution), RFC 344 and 199 (naming); Google Rust Style Guide (traits, naming, `#[must_use]`); Rust Guidelines Items 1–13, 22–24 |
+| Write a conversion between your own types | Conversions section of `references/patterns.md` |
+| Design or change a `pub` API in a library | `references/api-design.md`; Rust API Guidelines checklist; RFC 1105 (API evolution), RFC 344 and 199 (naming); Google Rust Style Guide (traits, naming, `#[must_use]`) |
 | Lay out modules, name files, modules, constructors or accessors | Modules and crates section of `references/patterns.md`; Google Rust Style Guide (code organisation, naming) |
-| Define an error type or choose an error strategy | `references/errors.md`; Rust Guidelines Item 4; `thiserror` and `anyhow` docs |
-| Add a dependency | `references/already-exists.md`; blessed.rs; the crate's docs.rs page; Rust Guidelines Items 25–26 |
+| Define an error type or choose an error strategy | `references/errors.md`; `thiserror` and `anyhow` docs |
+| Add a dependency | `references/already-exists.md`; blessed.rs; the crate's docs.rs page |
 | Call a crate API you have not used in this session | Its docs.rs page at the version pinned in `Cargo.lock`. Never guess method names or signatures |
 | Write a safe wrapper over C or OS APIs | Boundary types section of `references/unsafe-ffi.md` |
 | Write `unsafe`, FFI, `#[repr]`, raw pointers or `transmute` | `references/unsafe-ffi.md`; the Rustonomicon; Unsafe Code Guidelines; then run Miri |
 | Write async code, spawn tasks, use `select!`, pick a runtime | `references/async.md`; Tokio tutorial; "Async: What is blocking?"; `tokio::select!` cancellation-safety docs |
-| Share state across threads, use atomics or locks | `std::sync` docs; Rust Atomics and Locks; Rust Guidelines Item 17 |
-| Reach for `clone()`, `Rc<RefCell<_>>` or `unsafe` to satisfy the borrow checker | Rust Guidelines Items 14–15; Rust Design Patterns anti-pattern "Clone to satisfy the borrow checker"; ownership section of `references/patterns.md` |
-| Optimise anything | Rust Performance Book; Rust Guidelines Item 20; a `criterion`/`divan` benchmark before and after |
-| Write a macro | Rust Guidelines Item 28; The Little Book of Rust Macros; API Guidelines macros section |
+| Share state across threads, use atomics or locks | `std::sync` docs; Rust Atomics and Locks |
+| Reach for `clone()`, `Rc<RefCell<_>>` or `unsafe` to satisfy the borrow checker | Rust Design Patterns anti-pattern "Clone to satisfy the borrow checker"; ownership section of `references/patterns.md` |
+| Optimise anything | Rust Performance Book; a `criterion`/`divan` benchmark before and after |
+| Write a macro | The Little Book of Rust Macros; API Guidelines macros section |
 | Shrink a binary or tune a release profile | min-sized-rust; Cargo profiles reference |
 | Configure lints in a project that has none | `references/lints.md` |
-| Add or change cargo features, bump a version, publish | Cargo features and SemVer references; Rust Guidelines Items 21, 26; `cargo semver-checks` |
+| Add or change cargo features, bump a version, publish | Cargo features and SemVer references; `cargo semver-checks` |
 | Change edition or MSRV | Edition Guide; RFC 3501 (edition 2024); Cargo `rust-version` reference |
 | Write rustdoc | RFC 1574 (conventions) and RFC 1946 (intra-doc links); rustdoc book "What to include"; API Guidelines documentation section |
-| Write tests, benches, fuzzers | `references/tooling.md`; Rust Guidelines Item 30; Book ch. 11; proptest, insta, cargo-fuzz books |
+| Write tests, benches, fuzzers | `references/tooling.md`; Book ch. 11; proptest, insta, cargo-fuzz books |
 | Choose a collection type | `std::collections` "When should you use which collection?" |
-| Make a library `no_std` | Rust Guidelines Item 33; Embedded Rust Book |
+| Make a library `no_std` | Embedded Rust Book |
 | Fail to fix a compiler error on the first try | `rustc --explain E0xxx`; the Rust Error Codes Index; RFC 1023 for orphan-rule errors (E0117, E0210) |
 | Silence a lint | That lint's page in the Clippy lint list, to learn what it protects against |
 
-## 4. Patterns to reach for
+## 4. Patterns and anti-patterns
 
-Details and snippets in `references/patterns.md`.
+The named patterns — newtype, typestate, builder, RAII guards, `Default` +
+struct update, caller-controlled signatures, `mem::take`, entry API,
+`collect::<Result<_>>`, `?`-with-`From`, `let else`, `impl Trait` returns,
+sealed traits + `#[non_exhaustive]`, `Cow`, `Arc<str>`, scoped threads, the
+actor pattern, `LazyLock`, extension traits, thin `main`, workspaces of small
+crates — are in `references/patterns.md` with the minimal shape of each.
 
-- **Newtype** around primitives that carry meaning (`UserId(u64)`, `Port(u16)`)
-  with a validating constructor and `TryFrom`.
-- **Typestate** for state machines and protocols so illegal transitions do not
-  compile.
-- **Builder** when a constructor would take more than three optional values.
-  Use `bon` or `typed-builder` if the project already depends on one.
-- **RAII guards** (`Drop`) for anything that must be released or restored.
-- **`Default` derive** plus `..Default::default()` struct update syntax.
-- **Caller-controlled resources**: borrow to read, take by value (or
-  `impl Into<T>`) to keep or extend, take `&mut` buffers or `impl Write` to
-  fill, return `impl Iterator` to let the caller decide what to materialise
-  (C-CALLER-CONTROL).
-- **`mem::take` / `mem::replace` / `Option::take`** to move out of `&mut`
-  without cloning.
-- **Entry API** (`map.entry(k).or_insert_with(..)`) instead of get-then-insert.
-- **Iterator adapters** and `collect::<Result<Vec<_>, _>>()` to fail fast
-  over a sequence.
-- **`?` with `From`** conversions so error plumbing is one character.
-- **`let else`**, `matches!`, `if let .. else`, let chains (edition 2024) for
-  shallow control flow.
-- **`impl Trait` in return position** to hide iterator and future types.
-- **`From` / `TryFrom` / `FromStr` for every one-to-one conversion** between
-  your own types; `new` and builders for assembling a value from parts.
-- **Sealed traits** and `#[non_exhaustive]` so the public API can grow.
-- **`Cow<'_, str>`** when a function usually borrows but sometimes must own.
-- **`Arc<str>` / `Box<str>` / `Box<[T]>`** for immutable shared data.
-- **`std::thread::scope`** for borrowing across threads without `Arc`.
-- **Channels plus an owning task** (actor) instead of `Arc<Mutex<_>>`
-  for shared mutable state in async code.
-- **`LazyLock` / `OnceLock`** for lazy globals.
-- **Extension traits** to add methods to foreign types instead of wrapper
-  structs.
-- **Thin `main`**: binaries put logic in `lib.rs` and keep `main.rs` to
-  argument parsing and `fn main() -> anyhow::Result<()>`.
-- **Workspaces of small crates**: one crate per cohesive capability, private
-  by default; `core`/`alloc` imports only in the crates that target `no_std`.
+Every one has an inverse the compiler accepts and a reviewer rejects;
+`references/anti-patterns.md` lists them, grouped, for reviewing. The tells
+that should send you there: `clone()`/`Rc<RefCell<_>>` to quiet the borrow
+checker, `Result<T, String>` or `Box<dyn Error>` in a library API, `unwrap()`
+on a recoverable path, `as` casts that can truncate, signatures that allocate
+on the caller's behalf, `bool` parameters, scattered `#[allow]`, blocking or a
+held `MutexGuard` across `.await`, a single-impl trait "for flexibility", and
+hand-written versions of anything in `references/already-exists.md`.
 
-## 5. Anti-patterns to refuse
-
-Details and the replacement for each in `references/anti-patterns.md`.
-
-- Hand-written versions of anything in `references/already-exists.md`
-  (split/trim helpers, lazy init, dedup, chunking, retry loops, arg parsing,
-  JSON, hashing, base64, random).
-- `clone()` or `Rc<RefCell<_>>` as the first answer to a borrow error.
-- `Result<T, String>`, `Box<dyn Error>` in a library's public API, errors that
-  lose the `source()` chain, stringified errors.
-- `unwrap()` / `expect()` / `panic!` on recoverable conditions in library code.
-- `as` for numeric conversions that can truncate or wrap; use `From`,
-  `TryFrom`, `checked_*`, `saturating_*`.
-- Signatures that pay for the caller: `String` only read, `&str` turned into
-  `to_owned()` on the first line, a fresh `Vec` returned where a `&mut` buffer
-  or an iterator would let the caller reuse what it has, `println!` inside a
-  library where `impl Write` lets the caller pick the sink.
-- `&String`, `&Vec<T>`, `&Box<T>` parameters.
-- `bool` and `Option<bool>` parameters, out-parameters, `Option<Option<T>>`.
-- `impl Deref` to fake inheritance.
-- `#![deny(warnings)]` in source (breaks on every toolchain update) and
-  unexplained `#[allow(..)]` scattered across source instead of a rationale'd
-  entry in `[lints]` or an `#[expect(.., reason = "..")]` at the site.
-- `use foo::*` outside tests and preludes.
-- `static mut`, `transmute`, `unsafe` without a `// SAFETY:` comment.
-- `lazy_static!` / `once_cell` when the MSRV has `std::sync::LazyLock`.
-- `async_trait` when native `async fn` in traits works (keep it for
-  `dyn Trait`).
-- Blocking in async (`std::fs`, `std::thread::sleep`, CPU loops) and holding a
-  `std::sync::MutexGuard` across `.await`.
-- Sequential `.await`s that should be `join!`, `JoinSet` or
-  `buffer_unordered`.
-- `println!`, `eprintln!` or `std::process::exit` inside library code.
-- `for i in 0..v.len()` index loops; `collect()` into a `Vec` only to iterate
-  again.
-- `_ =>` arms on enums you own; `#[inline]` sprinkled without a benchmark.
-- Traits and generics with a single implementation, introduced "for
-  flexibility".
-- Ad-hoc `to_c()`, `c_from_a()` or `parse_c()` functions where `From`,
-  `TryFrom` or `FromStr` is the whole story.
-- Dependencies with default features left on; features declared per crate
-  instead of once in `[workspace.dependencies]`.
-- A cargo feature where a companion crate (`foo-tokio`) would be cleaner.
-- Spelling the type name inside its own `impl`; importing a trait by name
-  when only its methods are used.
-- `&str` parameters that silently allocate a `CString`, `PathBuf` or `String`
-  inside; the caller should see the allocation and the error.
-- `core`/`alloc` paths in a crate that is not `no_std`; plain `std` is clearer
-  there.
-- A new module where a new workspace crate would do; `pub(crate)` on helpers
-  that only the parent and its children use.
-- Proc macros, or `macro_rules!` for anything a trait or generic can express.
-- Tests whose subject is `std` or a dependency rather than this crate.
-- Non-additive cargo features and features that remove functionality
-  (`no-std`, `no-serde`).
-
-## 6. Reference index
+## 5. Reference index
 
 Read the one that matches the task; each is self-contained.
 
