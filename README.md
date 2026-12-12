@@ -10,7 +10,7 @@ before specific kinds of work, and run the check/clippy/test/fmt loop.
 As a plugin from a marketplace:
 
 ```
-/plugin marketplace add Altair-Bueno/rust-guidelines
+/plugin marketplace add bluejekyll/rust-guidelines
 /plugin install rust-guidelines@rust-guidelines
 ```
 
